@@ -5,9 +5,28 @@ classification, and binary breast cancer cell classification. The health-related
 tasks are educational exercises. Their outputs are unsuitable for diagnosis,
 prescribing, or clinical decisions.
 
-Checkpoint C01 introduces the installable `mlbench` package, version metadata,
-development tooling, and package contract tests. Data ingestion, preprocessing,
-training, evaluation, services, and dashboards are future work.
+Checkpoint C02 adds YAML configuration validation, application logging, and the
+`mlbench` CLI. Data ingestion, preprocessing, training, evaluation, and inference
+are future checkpoints.
+
+## Try the CLI
+
+From the repository root, run `uv sync --locked` and then:
+
+```sh
+uv run mlbench --help
+uv run mlbench --version
+uv run mlbench config validate --config configs/default.yaml
+uv run mlbench config show --config configs/default.yaml
+uv run python -m mlbench --help
+```
+
+The example uses seed 42, INFO-level text diagnostics, and the repository's
+`data/` and `artifacts/` directories. Choose JSON diagnostics by setting
+`logging.format` to `json`. All settings are required. Relative directory
+values are anchored to the YAML file's directory. The commands validate
+settings without creating directories or opening datasets. The show command
+prints sorted JSON to stdout. Diagnostics go to stderr.
 
 ## Development setup
 

@@ -2,8 +2,8 @@
 
 Use Python 3.12 and uv from the repository root. Setuptools discovers packages
 under `src/`. The project table in `pyproject.toml` owns the version. At import
-time, `mlbench` reads the installed distribution metadata. Runtime dependencies
-will be added when a benchmark needs them.
+time, `mlbench` reads the installed distribution metadata. C02 uses Pydantic for schema validation, PyYAML for parsing,
+and Typer for the command-line interface.
 
 ## Install and verify
 
@@ -32,6 +32,76 @@ and private data.
 In a Git checkout, use `uv run pre-commit install` and
 `uv run pre-commit run --all-files`. The first run downloads pinned hygiene
 hooks. Local Ruff hooks use the project's locked development environment.
+
+## Configuration and CLI
+
+Copy `configs/default.yaml` from the checkout or use the following complete
+example when working with an installed wheel. Pass the file explicitly.
+
+```yaml
+random_seed: 42
+logging:
+  level: INFO
+  format: text
+paths:
+  data_dir: ../data
+  artifact_dir: ../artifacts
+```
+
+| Field | Accepted values |
+| --- | --- |
+| `random_seed` | Integer from 0 to 4294967295 inclusive. Booleans and numeric strings are invalid. |
+| `logging.level` | DEBUG, INFO, WARNING, ERROR, or CRITICAL (uppercase). |
+| `logging.format` | `text` or `json`. |
+| `paths.data_dir`, `paths.artifact_dir` | Non-empty directory path strings in native OS syntax. |
+
+The example supplies the defaults. The parser requires every field and rejects
+unknown fields, duplicate keys, and unsafe YAML object tags. It reads a single
+UTF-8 document. A relative `--config` argument is located from the caller's
+working directory. Relative directory values are resolved against the real
+parent of the configuration file (after following symlinks). Absolute values
+stay absolute. Resolution normalizes existing symlinks and allows missing
+directories. Shell variables and home-directory shortcuts are literal text.
+
+```sh
+mlbench --version
+mlbench config validate --config configs/default.yaml
+mlbench config show --config configs/default.yaml
+python -m mlbench --help
+```
+
+Success returns exit code 0. Configuration and usage errors return 2.
+Validation checks syntax, types, and path resolution. It does not check dataset
+provenance, directory permissions, or directory contents. Show prints the
+effective settings as sorted JSON with absolute paths. Treat this output as local
+configuration information when sharing terminal transcripts.
+
+## Diagnostic logging
+
+Call `load_config(Path(...))` from `mlbench.config`, then pass the returned
+`.logging` settings to `configure_logging` from `mlbench.logging`. Both CLI
+configuration commands do this explicitly. Importing the package does neither.
+
+```python
+from pathlib import Path
+
+from mlbench.config import load_config
+from mlbench.logging import configure_logging
+
+settings = load_config(Path("configs/default.yaml"))
+logger = configure_logging(settings.logging)
+logger.info("Configuration validated", extra={"attempt": 1})
+```
+
+The named `mlbench` logger and its children emit diagnostics to stderr. Repeated
+configuration updates the package handler and keeps root handlers intact. Text
+records contain UTC time, severity, logger name, and message. JSON records use
+the keys `timestamp`, `level`, `logger`, and `message`. UTC times use ISO 8601
+with millisecond precision and a trailing Z. The optional context keys
+`attempt` and `elapsed_ms` accept nonnegative integers. Other extra fields are
+omitted. For exceptions, both formats include only the exception type alongside
+the caller's message. Use fixed operational messages without private paths,
+credentials, personal identifiers, dataset values, or raw exception text.
 
 ## Data, artifacts, and version control
 

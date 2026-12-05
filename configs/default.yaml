@@ -1,0 +1,7 @@
+random_seed: 42
+logging:
+  level: INFO
+  format: text
+paths:
+  data_dir: ../data
+  artifact_dir: ../artifacts

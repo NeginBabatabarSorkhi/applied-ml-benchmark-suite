@@ -1,0 +1,60 @@
+# Local environments and secret material
+/.venv*/
+/venv/
+/env/
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+secrets/
+credentials*.json
+
+# Editor and operating system files
+.idea/
+.vscode/
+*.swp
+.DS_Store
+Thumbs.db
+
+# Python and tool caches
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.cache/
+.uv-cache/
+.ipynb_checkpoints/
+
+# Build and coverage output
+/build/
+/dist/
+/.coverage
+/.coverage.*
+/coverage.xml
+/htmlcov/
+
+# Private local inputs; keep data documentation and manifests visible
+/legacy/
+/legacy_reference/
+/local_reference/
+/private/
+/datasets/
+/data/raw/
+/data/processed/
+/data/private/
+/data/interim/
+/data/external/
+/data/*.csv
+/data/*.tsv
+/data/*.parquet
+/data/*.xlsx
+
+# Generated outputs belong in these repository-root directories
+/artifacts/
+/models/
+/outputs/
+/runs/
+/mlruns/

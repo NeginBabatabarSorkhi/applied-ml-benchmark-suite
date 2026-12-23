@@ -3,7 +3,7 @@
 Use Python 3.12 and uv from the repository root. Setuptools discovers packages
 under `src/`. The project table in `pyproject.toml` owns the version. At import
 time, `mlbench` reads the installed distribution metadata. C02 uses Pydantic for schema validation, PyYAML for parsing,
-and Typer for the command-line interface.
+and Typer for the command-line interface. C03 adds pandas for ingestion and pandas-stubs for strict type checking.
 
 ## Install and verify
 
@@ -120,3 +120,39 @@ outside the checkout or in an ignored root directory such as `local_reference/`,
 byte. Verify dataset origins, attribution, permissions, and redistribution terms
 before publication. The code license and licenses for legacy materials remain
 pending.
+
+## Verified ingestion
+
+Use a reviewed manifest in the configured data directory. Version 1 has a
+`datasets` array with unique IDs and canonical filenames. Each entry declares
+the task, source and local names, exact byte length, lowercase SHA-256, positive
+dimensions, ordered unique headers, target and known limitations. Source URL and
+attribution are nullable. Provenance can be verified, probable or unverified.
+License identification and redistribution have independent statuses. Unknown
+fields and invalid paths fail validation. Canonical filenames are portable CSV
+basenames beneath the fixed `raw/` child.
+
+```python
+from pathlib import Path
+from mlbench.config import load_config
+from mlbench.data.loaders import DatasetStore
+
+store = DatasetStore(load_config(Path("configs/default.yaml")))
+frame = store.load("cancer")
+```
+
+The loader reads a byte snapshot, checks its length and SHA-256, decodes UTF-8,
+and checks the ordered header, target, CSV quoting and record widths. pandas
+parses the same snapshot with string fields, NA inference disabled, and blank
+lines retained for validation. A short record is rejected before pandas can pad
+it. Leading zeros, empty fields, question marks, row order and duplicate records
+are preserved. Parsing and validation use memory proportional to file size;
+this implementation targets the three small benchmark inputs.
+
+On POSIX, directory descriptors and no-follow opens anchor operations to the
+configured store. On Windows, native path and link checks require a private
+store whose directory tree is controlled by the user. Both require regular
+input files and a local filesystem supporting hard links for publication.
+Verification returns only dataset IDs and shapes. Expected input errors return
+exit code 2 on stderr. Review [local preparation](../data/README.md) for all
+commands. Synthetic tests exercise ingestion without private data or network.

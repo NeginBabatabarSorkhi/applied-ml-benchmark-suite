@@ -5,9 +5,18 @@ classification, and binary breast cancer cell classification. The health-related
 tasks are educational exercises. Their outputs are unsuitable for diagnosis,
 prescribing, or clinical decisions.
 
-Checkpoint C02 adds YAML configuration validation, application logging, and the
-`mlbench` CLI. Data ingestion, preprocessing, training, evaluation, and inference
-are future checkpoints.
+Checkpoint C03 adds local dataset preparation, SHA-256 verification, and
+byte-identified tabular loading to the existing configuration and logging CLI.
+Preprocessing, splitting, training, evaluation, and inference are future work.
+
+```sh
+uv sync --locked
+uv run mlbench data list --config configs/default.yaml
+```
+
+Listing needs only the public manifest. For preparation and verification of
+authorized local files, see the [dataset inventory](data/README.md) and
+[provenance evidence](docs/data_provenance.md).
 
 ## Try the CLI
 

@@ -1,0 +1,100 @@
+{
+  "version": 1,
+  "datasets": [
+    {
+      "id": "co2",
+      "name": "Vehicle fuel consumption and CO₂ emissions",
+      "task": "regression",
+      "original_filename": "FuelConsumptionCo2(2).csv",
+      "canonical_filename": "co2.csv",
+      "sha256": "79a51cbe05a07c47cac6e0ee3efd16a6bddae8b3f76fcd8b3b7284eed16def7d",
+      "size_bytes": 72629,
+      "expected_rows": 1067,
+      "expected_columns": 13,
+      "columns": [
+        "MODELYEAR",
+        "MAKE",
+        "MODEL",
+        "VEHICLECLASS",
+        "ENGINESIZE",
+        "CYLINDERS",
+        "TRANSMISSION",
+        "FUELTYPE",
+        "FUELCONSUMPTION_CITY",
+        "FUELCONSUMPTION_HWY",
+        "FUELCONSUMPTION_COMB",
+        "FUELCONSUMPTION_COMB_MPG",
+        "CO2EMISSIONS"
+      ],
+      "target": "CO2EMISSIONS",
+      "source_url": null,
+      "source_attribution": null,
+      "provenance_status": "probable",
+      "license_status": "unverified",
+      "redistribution_status": "unverified",
+      "limitations": [
+        "Single model year. Historical ratings may use a different test cycle from newer releases."
+      ]
+    },
+    {
+      "id": "drug",
+      "name": "Five-class drug labels",
+      "task": "multiclass_classification",
+      "original_filename": "drug200(2).csv",
+      "canonical_filename": "drug.csv",
+      "sha256": "72a95e0fea92281e3c1e4f5b814bd623159ff30ef47de93eb35731f9d39c12b2",
+      "size_bytes": 4677,
+      "expected_rows": 200,
+      "expected_columns": 5,
+      "columns": [
+        "Age",
+        "Sex",
+        "BP",
+        "Cholesterol",
+        "Drug"
+      ],
+      "target": "Drug",
+      "source_url": null,
+      "source_attribution": null,
+      "provenance_status": "unverified",
+      "license_status": "unverified",
+      "redistribution_status": "unverified",
+      "limitations": [
+        "No Na_to_K column. 12 repeated rows beyond the first and 11 distinct feature profiles with conflicting labels."
+      ]
+    },
+    {
+      "id": "cancer",
+      "name": "Breast cancer cell samples",
+      "task": "binary_classification",
+      "original_filename": "cell_samples(2).csv",
+      "canonical_filename": "cancer.csv",
+      "sha256": "fb6a0831e83703f7b19dbab08834abaef6dea6a6645fd029c5ea9c9ce7b0a1ee",
+      "size_bytes": 20675,
+      "expected_rows": 699,
+      "expected_columns": 11,
+      "columns": [
+        "ID",
+        "Clump",
+        "UnifSize",
+        "UnifShape",
+        "MargAdh",
+        "SingEpiSize",
+        "BareNuc",
+        "BlandChrom",
+        "NormNucl",
+        "Mit",
+        "Class"
+      ],
+      "target": "Class",
+      "source_url": null,
+      "source_attribution": null,
+      "provenance_status": "probable",
+      "license_status": "unverified",
+      "redistribution_status": "unverified",
+      "limitations": [
+        "BareNuc contains 16 literal question-mark markers. Sample IDs repeat."
+      ]
+    }
+  ]
+}

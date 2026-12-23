@@ -8,13 +8,14 @@ version = "0.1.0"
 description = "A reproducible foundation for three supervised learning benchmarks."
 readme = "README.md"
 requires-python = ">=3.12,<3.13"
-dependencies = ["pydantic>=2.10,<3", "PyYAML>=6,<7", "typer>=0.16,<1"]
+dependencies = ["pandas>=2.2,<4", "pydantic>=2.10,<3", "PyYAML>=6,<7", "typer>=0.16,<1"]
 
 [project.scripts]
 mlbench = "mlbench.cli:app"
 
 [dependency-groups]
 dev = [
+    "pandas-stubs>=2.2,<4",
     "types-PyYAML>=6,<7",
     "mypy>=1.13,<3",
     "pre-commit>=4,<5",

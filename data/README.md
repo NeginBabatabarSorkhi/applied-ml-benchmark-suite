@@ -1,0 +1,42 @@
+# Local dataset inventory
+
+The public inventory is `manifest.json`. Store approved input bytes locally at the
+paths below, relative to the configured data directory.
+
+| ID | Canonical file | Records × columns | Target |
+| --- | --- | --- | --- |
+| co2 | raw/co2.csv | 1,067 × 13 | CO2EMISSIONS |
+| drug | raw/drug.csv | 200 × 5 | Drug |
+| cancer | raw/cancer.csv | 699 × 11 | Class |
+
+The checkout configuration already points at this directory. For a separate
+private store, copy the reviewed manifest into that directory as
+`manifest.json` and set `paths.data_dir` in your YAML. A relative directory is
+resolved against the real parent of that YAML file. The manifest is trusted
+metadata from the reviewed checkout. A matching digest authenticates bytes
+relative to that manifest.
+
+Supply each original explicitly. Replace each quoted example path with the
+location of your authorized local copy.
+
+```sh
+uv run mlbench data list --config configs/default.yaml
+uv run mlbench data prepare co2 --source "originals/FuelConsumptionCo2(2).csv" --config configs/default.yaml
+uv run mlbench data prepare drug --source "originals/drug200(2).csv" --config configs/default.yaml
+uv run mlbench data prepare cancer --source "originals/cell_samples(2).csv" --config configs/default.yaml
+uv run mlbench data verify co2 --config configs/default.yaml
+uv run mlbench data verify drug --config configs/default.yaml
+uv run mlbench data verify cancer --config configs/default.yaml
+uv run mlbench data verify-all --config configs/default.yaml
+```
+
+Preparation checks length and SHA-256, writes a private temporary file, and
+publishes the finished bytes with an exclusive hard link. The local filesystem
+must support hard links. Repeating preparation with identical bytes succeeds.
+A different destination file produces an error and stays intact. A normal
+failure cleans up its temporary file; a process killed mid-write may leave a
+hidden temporary file in the ignored raw directory.
+
+List reads only metadata. Verify loads the file and reports its shape. Raw CSVs
+and academic materials stay private. The health-related tasks are educational
+and unsuitable for prescribing or diagnosis. See [provenance](../docs/data_provenance.md).

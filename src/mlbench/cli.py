@@ -1,14 +1,22 @@
 """Command-line entry points for inspecting configuration."""
 
+from __future__ import annotations
+
 import json
+from collections.abc import Iterator
+from contextlib import contextmanager
 from pathlib import Path
-from typing import Annotated
+from typing import TYPE_CHECKING, Annotated
 
 import typer
 
 from mlbench import __version__
 from mlbench.config import BenchmarkConfig, ConfigError, load_config
+from mlbench.data import DatasetError
 from mlbench.logging import configure_logging
+
+if TYPE_CHECKING:
+    from mlbench.data.loaders import DatasetStore
 
 app = typer.Typer(
     help="Inspect the Applied ML Benchmark Suite configuration.",
@@ -62,3 +70,61 @@ def show(config: ConfigFile) -> None:
     typer.echo(
         json.dumps(_read(config).model_dump(mode="json"), indent=2, sort_keys=True)
     )
+
+
+data_app = typer.Typer(help="List, prepare and verify local benchmark datasets.")
+app.add_typer(data_app, name="data")
+
+
+@contextmanager
+def _store(config: Path) -> Iterator[DatasetStore]:
+    from mlbench.data.loaders import DatasetStore
+
+    settings = _read(config)
+    try:
+        yield DatasetStore(settings)
+    except DatasetError as exc:
+        typer.echo(f"Error: {exc}", err=True)
+        raise typer.Exit(2) from exc
+
+
+@data_app.command("list")
+def list_data(config: ConfigFile) -> None:
+    """List manifest metadata, including datasets awaiting preparation."""
+    with _store(config) as store:
+        for d in store.manifest.datasets:
+            typer.echo(
+                f"{d.id}\t{d.task}\t{d.expected_rows}x{d.expected_columns}\t{d.name}"
+            )
+
+
+@data_app.command()
+def prepare(
+    identifier: str,
+    source: Annotated[Path, typer.Option("--source", help="Original local CSV file.")],
+    config: ConfigFile,
+) -> None:
+    """Publish a verified, byte-identical copy in the local raw directory."""
+    with _store(config) as store:
+        store.prepare(identifier, source)
+        typer.echo(f"{identifier}: prepared")
+
+
+def _verify(store: DatasetStore, identifier: str) -> str:
+    frame = store.load(identifier)
+    return f"{identifier}: verified {frame.shape[0]}x{frame.shape[1]}"
+
+
+@data_app.command()
+def verify(identifier: str, config: ConfigFile) -> None:
+    """Verify one prepared file and its tabular structure."""
+    with _store(config) as store:
+        typer.echo(_verify(store, identifier))
+
+
+@data_app.command("verify-all")
+def verify_all(config: ConfigFile) -> None:
+    """Verify every prepared dataset in manifest order."""
+    with _store(config) as store:
+        results = [_verify(store, d.id) for d in store.manifest.datasets]
+        typer.echo("\n".join(results))

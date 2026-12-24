@@ -14,12 +14,22 @@ from ._storage import directory
 from .manifest import Dataset, Manifest, load_manifest
 
 
+class DatasetMissingError(DatasetError):
+    """The selected dataset has no prepared file."""
+
+
+class DatasetIntegrityError(DatasetError):
+    """The bytes differ from the manifest identity."""
+
+
 def _check(content: bytes, entry: Dataset) -> None:
     if (
         len(content) != entry.size_bytes
         or hashlib.sha256(content).hexdigest() != entry.sha256
     ):
-        raise DatasetError(f"{entry.id}: file size or SHA-256 checksum mismatch.")
+        raise DatasetIntegrityError(
+            f"{entry.id}: file size or SHA-256 checksum mismatch."
+        )
 
 
 class DatasetStore:
@@ -48,7 +58,7 @@ class DatasetStore:
             with directory(self.data_dir, raw=True) as raw:
                 content = raw.read(entry.canonical_filename, entry.size_bytes)
         except FileNotFoundError as exc:
-            raise DatasetError(
+            raise DatasetMissingError(
                 f"{entry.id}: prepared file missing. Run 'mlbench data prepare'."
             ) from exc
         except OSError as exc:

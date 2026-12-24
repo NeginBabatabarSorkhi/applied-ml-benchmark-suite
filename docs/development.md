@@ -156,3 +156,38 @@ input files and a local filesystem supporting hard links for publication.
 Verification returns only dataset IDs and shapes. Expected input errors return
 exit code 2 on stderr. Review [local preparation](../data/README.md) for all
 commands. Synthetic tests exercise ingestion without private data or network.
+
+## Dataset validation
+
+Use the verified store for ordinary work. The CLI and Python API load through
+the same manifest and byte checks. A file with an unexpected digest fails
+ingestion before the semantic checks run. A matching digest alone says
+nothing about value domains or label consistency.
+
+```python
+from pathlib import Path
+
+from mlbench.config import load_config
+from mlbench.data.loaders import DatasetStore
+from mlbench.data.validation import validate_dataset
+
+store = DatasetStore(load_config(Path("configs/default.yaml")))
+report = validate_dataset(store, "cancer")
+print(report.to_json())
+```
+
+For a synthetic table, call `validate_frame(dataset_id, frame)` directly.
+It accepts small samples. C03 owns the original record counts. The validator
+reads the frame in its original column order and leaves the index, dtypes,
+values and rows intact.
+
+For a batch, call `validate_batch(store)` from `mlbench.data.validation`. It
+returns a list of `ValidationReport` and `UnavailableDataset` results in
+manifest order. The latter carries a fixed diagnostic for an expected input
+failure. The CLI writes one JSON array for the batch. Exit `0` includes
+warning-only results. Any failed or unavailable entry gives exit `2`.
+
+The [validation guide](data_validation.md) defines the schema rules, numeric
+comparison keys, raw duplicate counts, issue codes, and CLI contract.
+Keep regression fixtures synthetic. Run the focused suite with
+`uv run pytest tests/test_schemas.py tests/test_validation.py tests/test_validation_cli.py`.

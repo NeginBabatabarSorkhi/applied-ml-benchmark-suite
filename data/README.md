@@ -40,3 +40,19 @@ hidden temporary file in the ignored raw directory.
 List reads only metadata. Verify loads the file and reports its shape. Raw CSVs
 and academic materials stay private. The health-related tasks are educational
 and unsuitable for prescribing or diagnosis. See [provenance](../docs/data_provenance.md).
+
+## Validate local data
+
+Run `uv run mlbench data validate-all --config configs/default.yaml --format json`
+after preparing the inputs. C03 verifies byte identity and table structure.
+C04 then checks values, class labels, repeated profiles and identifiers.
+
+A batch returns one entry per dataset in manifest order. A missing file gives
+that entry the status `unavailable` and the command exits with `2`. The other
+reports remain available. A completed report with semantic errors also leads
+to `2`. Warnings alone return `0`.
+
+The original files produce warnings for a constant model year, repeated
+records, conflicting labels, repeated sample identifiers and documented
+missing markers. The [validation guide](../docs/data_validation.md) gives
+exact counts, counting conventions and a recovery example.

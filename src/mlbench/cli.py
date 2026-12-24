@@ -1,12 +1,12 @@
-"""Command-line entry points for inspecting configuration."""
+"""Commands for configuration, local ingestion, and data quality."""
 
 from __future__ import annotations
 
 import json
-from collections.abc import Iterator
+from collections.abc import Iterator, Sequence
 from contextlib import contextmanager
 from pathlib import Path
-from typing import TYPE_CHECKING, Annotated
+from typing import TYPE_CHECKING, Annotated, Literal
 
 import typer
 
@@ -17,9 +17,10 @@ from mlbench.logging import configure_logging
 
 if TYPE_CHECKING:
     from mlbench.data.loaders import DatasetStore
+    from mlbench.data.validation import UnavailableDataset, ValidationReport
 
 app = typer.Typer(
-    help="Inspect the Applied ML Benchmark Suite configuration.",
+    help="Inspect settings, verify files, and validate benchmark datasets.",
     add_completion=False,
     pretty_exceptions_enable=False,
 )
@@ -72,7 +73,9 @@ def show(config: ConfigFile) -> None:
     )
 
 
-data_app = typer.Typer(help="List, prepare and verify local benchmark datasets.")
+data_app = typer.Typer(
+    help="List, prepare, verify and validate local benchmark datasets."
+)
 app.add_typer(data_app, name="data")
 
 
@@ -128,3 +131,65 @@ def verify_all(config: ConfigFile) -> None:
     with _store(config) as store:
         results = [_verify(store, d.id) for d in store.manifest.datasets]
         typer.echo("\n".join(results))
+
+
+ReportFormat = Annotated[
+    Literal["text", "json"], typer.Option("--format", help="Aggregate report format.")
+]
+
+
+def _emit_validation(
+    reports: Sequence[ValidationReport | UnavailableDataset],
+    output_format: str,
+    *,
+    single: bool,
+) -> None:
+    from mlbench.data.validation import UnavailableDataset
+
+    if output_format == "json":
+        entries = [report.as_dict() for report in reports]
+        payload = entries[0] if single else entries
+        typer.echo(json.dumps(payload, indent=2, sort_keys=True, allow_nan=False))
+    else:
+        for report in reports:
+            if isinstance(report, UnavailableDataset):
+                typer.echo(f"{report.dataset_id}: unavailable")
+                typer.echo(f"  error {report.code}: {report.message}")
+                continue
+            typer.echo(
+                f"{report.dataset_id}: {report.status} "
+                f"({report.row_count} rows, {report.column_count} columns)"
+            )
+            for severity, issues in (
+                ("error", report.errors),
+                ("warning", report.warnings),
+            ):
+                for issue in issues:
+                    column = f" [{issue.column}]" if issue.column else ""
+                    typer.echo(
+                        f"  {severity} {issue.code}{column} ({issue.count}): {issue.message}"
+                    )
+    if any(report.status in ("failed", "unavailable") for report in reports):
+        raise typer.Exit(2)
+
+
+@data_app.command("validate")
+def validate_data(
+    identifier: str, config: ConfigFile, output_format: ReportFormat = "text"
+) -> None:
+    """Verify one dataset, then report semantic errors and quality warnings."""
+    from mlbench.data.validation import validate_dataset
+
+    with _store(config) as store:
+        report = validate_dataset(store, identifier)
+    _emit_validation([report], output_format, single=True)
+
+
+@data_app.command("validate-all")
+def validate_all(config: ConfigFile, output_format: ReportFormat = "text") -> None:
+    """Report each dataset in manifest order, including unavailable inputs."""
+    from mlbench.data.validation import validate_batch
+
+    with _store(config) as store:
+        reports = validate_batch(store)
+    _emit_validation(reports, output_format, single=False)

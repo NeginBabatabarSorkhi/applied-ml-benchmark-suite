@@ -5,8 +5,9 @@ classification, and binary breast cancer cell classification. The health-related
 tasks are educational exercises. Their outputs are unsuitable for diagnosis,
 prescribing, or clinical decisions.
 
-Checkpoint C03 adds local dataset preparation, SHA-256 verification, and
-byte-identified tabular loading to the existing configuration and logging CLI.
+C04 checks dataset-specific types, domains and quality issues after C03
+verifies the file digest, CSV structure and dimensions. Both stages preserve
+the original observations. Reports contain aggregate counts.
 Preprocessing, splitting, training, evaluation, and inference are future work.
 
 ```sh
@@ -18,7 +19,28 @@ Listing needs only the public manifest. For preparation and verification of
 authorized local files, see the [dataset inventory](data/README.md) and
 [provenance evidence](docs/data_provenance.md).
 
-## Try the CLI
+## Validate prepared datasets
+
+After following the local preparation instructions, run the following commands
+from the repository root.
+
+```sh
+uv run mlbench data verify-all --config configs/default.yaml
+uv run mlbench data validate drug --config configs/default.yaml
+uv run mlbench data validate-all --config configs/default.yaml --format json
+```
+
+Both validation commands return `0` for success, including warnings, and `2`
+for semantic errors or expected input failures. A semantic failure still
+produces a report. Once configuration and the manifest load, `validate-all`
+emits a result for every entry in manifest order. With `--format json`, read
+the complete array even when the command exits with `2`. An `unavailable`
+entry contains a safe error and omits measurement fields.
+
+See the [validation guide](docs/data_validation.md) for grouping rules,
+dataset findings, and the complete output contract.
+
+## Try the configuration CLI
 
 From the repository root, run `uv sync --locked` and then:
 

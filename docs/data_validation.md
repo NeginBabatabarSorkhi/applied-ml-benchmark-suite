@@ -91,7 +91,7 @@ the next check.
   BareNuc, BlandChrom, NormNucl and Mit each require integers from 1 through 10.
   Class accepts the original codes 2 and 4. The ordinal and class rules follow
   the [UCI Wisconsin Original variable definitions](https://archive.ics.uci.edu/dataset/15/breast+cancer+wisconsin+original).
-  The observed maximum for Mit is 8. Values 9 and 10 remain valid.
+  The observed maximum for Mit in this release is 10.
 
 These references explain field semantics. See [provenance](data_provenance.md)
 for the evidence available for these specific copies.

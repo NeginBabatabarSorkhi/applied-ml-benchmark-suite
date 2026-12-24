@@ -5,9 +5,9 @@ classification, and binary breast cancer cell classification. The health-related
 tasks are educational exercises. Their outputs are unsuitable for diagnosis,
 prescribing, or clinical decisions.
 
-C04 checks dataset-specific types, domains and quality issues after C03
-verifies the file digest, CSV structure and dimensions. Both stages preserve
-the original observations. Reports contain aggregate counts.
+C05 creates descriptive reports and static figures for the three original
+datasets. Each report uses a verified file snapshot and its semantic validation
+result. It preserves all rows, original field values and documented warnings.
 Preprocessing, splitting, training, evaluation, and inference are future work.
 
 ```sh
@@ -39,6 +39,26 @@ entry contains a safe error and omits measurement fields.
 
 See the [validation guide](docs/data_validation.md) for grouping rules,
 dataset findings, and the complete output contract.
+
+## Describe the source files
+
+After local preparation, run one dataset or the full manifest.
+
+```sh
+uv run mlbench data eda co2 --config configs/default.yaml
+uv run mlbench data eda drug --config configs/default.yaml
+uv run mlbench data eda cancer --config configs/default.yaml
+uv run mlbench data eda-all --config configs/default.yaml
+```
+
+Open `artifacts/eda/<dataset_id>/report.md` alongside `summary.json` and the
+three PNG figures. Keep these outputs private. Warnings allow publication.
+An unavailable or invalid input returns exit 2. The batch still processes
+the other datasets.
+
+Whole-file summaries describe the sample before splitting. Reserve
+model-guiding analyses for the development partition after the evaluation
+split is frozen. See the [EDA guide](docs/eda.md) for conventions and reruns.
 
 ## Try the configuration CLI
 

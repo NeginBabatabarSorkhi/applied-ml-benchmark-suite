@@ -191,3 +191,34 @@ The [validation guide](data_validation.md) defines the schema rules, numeric
 comparison keys, raw duplicate counts, issue codes, and CLI contract.
 Keep regression fixtures synthetic. Run the focused suite with
 `uv run pytest tests/test_schemas.py tests/test_validation.py tests/test_validation_cli.py`.
+
+## Descriptive analysis
+
+The `mlbench.eda` package uses three layers. The CLI imports them only for
+EDA commands. The [EDA guide](eda.md) describes the output and analysis limits.
+
+- `statistics.summarize(store, dataset_id)` calls `load_validated` to obtain
+  a single C03 frame and C04 report. It rejects errors and computes typed
+  aggregates on temporary values. NumPy is a direct dependency for quantiles,
+  sample deviation and histogram binning.
+- `plots.plot_summary` accepts aggregates only. Matplotlib renders three PNGs
+  through unmanaged Agg figures and releases the artists even on failure.
+- `reporting.generate_report` renders Markdown and deterministic JSON, stages
+  figures and publishes a complete dataset directory. Paths come from the
+  validated configuration. Keep generated output in the ignored artifact tree.
+
+```python
+from pathlib import Path
+
+from mlbench.config import load_config
+from mlbench.data.loaders import DatasetStore
+from mlbench.eda.reporting import generate_report
+
+settings = load_config(Path("configs/default.yaml"))
+store = DatasetStore(settings)
+destination = generate_report(store, "drug", settings.paths.artifact_dir)
+```
+
+Run `uv run pytest tests/test_eda_statistics.py tests/test_eda_plots.py tests/test_eda_cli.py`
+for isolated synthetic checks. Preserve full-file descriptive scope. Outcome-guided
+decisions require a frozen evaluation split and development-only data.

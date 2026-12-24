@@ -321,15 +321,23 @@ def validate_frame(dataset_id: str, frame: pd.DataFrame) -> ValidationReport:
     return report
 
 
-def validate_dataset(store: DatasetStore, dataset_id: str) -> ValidationReport:
-    """Enter through C03 verification before applying the matching semantic contract."""
+def load_validated(
+    store: DatasetStore, dataset_id: str
+) -> tuple[pd.DataFrame, ValidationReport]:
+    """Return one verified snapshot and its report, including any semantic errors."""
     entry = store.manifest.select(dataset_id)
     schema = get_schema(dataset_id)
     if entry.target != schema.target.name or entry.task != schema.task:
         raise DatasetError(
             "Manifest task or target does not match the validation schema."
         )
-    return validate_frame(dataset_id, store.load(dataset_id))
+    frame = store.load(dataset_id)
+    return frame, validate_frame(dataset_id, frame)
+
+
+def validate_dataset(store: DatasetStore, dataset_id: str) -> ValidationReport:
+    """Enter through C03 verification before applying the matching semantic contract."""
+    return load_validated(store, dataset_id)[1]
 
 
 def validate_batch(store: DatasetStore) -> list[ValidationReport | UnavailableDataset]:

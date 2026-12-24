@@ -4,3 +4,4 @@ include data/manifest.json
 include data/README.md
 include docs/data_provenance.md
 include docs/data_validation.md
+include docs/eda.md

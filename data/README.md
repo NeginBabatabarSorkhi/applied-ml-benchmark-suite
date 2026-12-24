@@ -56,3 +56,15 @@ The original files produce warnings for a constant model year, repeated
 records, conflicting labels, repeated sample identifiers and documented
 missing markers. The [validation guide](../docs/data_validation.md) gives
 exact counts, counting conventions and a recovery example.
+
+## Describe prepared files
+
+Run `uv run mlbench data eda-all --config configs/default.yaml` or replace
+`eda-all` with `eda co2`, `eda drug` or `eda cancer`. Each command rechecks
+file identity and semantics before it computes summaries. Only documented
+warnings may pass. Failed datasets return exit 2 and a batch continues.
+
+Keep `summary.json`, `report.md` and the three figures together in the private
+`artifacts/eda/<dataset_id>/` directory. The raw files remain untouched.
+The [EDA guide](../docs/eda.md) explains missing markers, identifier privacy,
+repeated runs and the restriction to pre-split descriptive work.

@@ -74,7 +74,7 @@ def show(config: ConfigFile) -> None:
 
 
 data_app = typer.Typer(
-    help="List, prepare, verify and validate local benchmark datasets."
+    help="List, prepare, verify, validate and describe local benchmark datasets."
 )
 app.add_typer(data_app, name="data")
 
@@ -193,3 +193,63 @@ def validate_all(config: ConfigFile, output_format: ReportFormat = "text") -> No
     with _store(config) as store:
         reports = validate_batch(store)
     _emit_validation(reports, output_format, single=False)
+
+
+def _eda(config: Path, identifier: str | None) -> None:
+    from mlbench.data.loaders import (
+        DatasetIntegrityError,
+        DatasetMissingError,
+        DatasetStore,
+    )
+    from mlbench.eda import AnalysisError
+    from mlbench.eda.reporting import generate_report
+
+    try:
+        settings = load_config(config)
+        store = DatasetStore(settings)
+    except (ConfigError, DatasetError):
+        typer.echo("Error: Check the configuration and dataset manifest.", err=True)
+        raise typer.Exit(2) from None
+
+    identifiers = (
+        [identifier]
+        if identifier is not None
+        else [d.id for d in store.manifest.datasets]
+    )
+    failed = False
+    for key in identifiers:
+        label = key if key in ("co2", "drug", "cancer") else "dataset"
+        try:
+            generate_report(store, key, settings.paths.artifact_dir)
+        except DatasetMissingError:
+            message = "Prepared file missing."
+        except DatasetIntegrityError:
+            message = "Prepared file failed integrity verification."
+        except DatasetError:
+            message = "Cannot verify the input or select its schema."
+        except AnalysisError as exc:
+            message = str(exc)
+        except OSError:
+            message = "Check access to the data and artifact directories."
+        except Exception:
+            # Protect paths and third-party diagnostics at the CLI boundary.
+            message = "Unexpected report generation failure."
+        else:
+            typer.echo(f"{label}: created eda/{label}/report.md")
+            continue
+        failed = True
+        typer.echo(f"Error: {label}: {message}", err=True)
+    if failed:
+        raise typer.Exit(2)
+
+
+@data_app.command("eda")
+def eda(identifier: str, config: ConfigFile) -> None:
+    """Verify, validate and describe one dataset under the artifact directory."""
+    _eda(config, identifier)
+
+
+@data_app.command("eda-all")
+def eda_all(config: ConfigFile) -> None:
+    """Create independent descriptive reports in manifest order."""
+    _eda(config, None)
